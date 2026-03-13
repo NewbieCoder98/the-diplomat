@@ -1,167 +1,139 @@
 "use client";
 
 import { useState } from 'react';
-import { Copy, Check } from 'lucide-react';
-
-interface TranslationResponse {
-  translation: string;
-}
+import { Copy, Check, MessageSquare, FileText, Coffee, RefreshCcw } from 'lucide-react';
 
 export default function Home() {
-  const [inputText, setInputText] = useState('');
-  const [translatedText, setTranslatedText] = useState('');
+  const [text, setText] = useState('');
+  const [translation, setTranslation] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const handleTranslate = async () => {
-    if (!inputText.trim()) {
-      setError('Please enter some text to translate');
-      return;
-    }
+    if (!text.trim()) return;
 
     setIsLoading(true);
-    setError(null);
-    setTranslatedText('');
+    setError('');
+    setTranslation('');
 
     try {
       const response = await fetch('/api/translate', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ text: inputText }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to translate text');
+        throw new Error(data.error || 'Κάτι πήγε στραβά με τη μετάφραση.');
       }
 
-      const data: TranslationResponse = await response.json();
-      setTranslatedText(data.translation);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setTranslation(data.translation);
+    } catch (err: any) {
+      setError(err.message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(translatedText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy:', err);
-    }
+  const copyToClipboard = async () => {
+    if (!translation) return;
+    await navigator.clipboard.writeText(translation);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-16">
-          <h1 className="text-5xl font-bold text-gray-900 mb-4 tracking-tight">
-            The Diplomat
-          </h1>
-          <p className="text-xl text-gray-600">
-            Transform angry emails into professional corporate communication
+    <main className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans">
+      <div className="max-w-3xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">Ο Διπλωμάτης 👔</h1>
+          <p className="text-lg text-slate-600">
+            Μεταμορφώστε πρόχειρα ή θυμωμένα μηνύματα σε επαγγελματικά εταιρικά email.
           </p>
         </div>
 
-        <div className="space-y-8">
-          <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
-            <label
-              htmlFor="input-text"
-              className="block text-lg font-semibold text-gray-800 mb-4"
+        {/* Main Card */}
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-100">
+          <div className="p-6 sm:p-8 space-y-6">
+
+            {/* Input Section */}
+            <div className="space-y-3">
+              <label className="flex items-center space-x-2 text-sm font-semibold text-slate-700">
+                <MessageSquare className="w-4 h-4 text-blue-500" />
+                <span>Το Πρόχειρο Μήνυμά σας</span>
+              </label>
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Γράψτε εδώ τι σκέφτεστε... (π.χ. 'Δεν αντέχω άλλο αυτή την κατάσταση...')"
+                className="w-full h-40 p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none text-slate-700 placeholder-slate-400"
+              />
+            </div>
+
+            {/* Translate Button */}
+            <button
+              onClick={handleTranslate}
+              disabled={isLoading || !text.trim()}
+              className="w-full flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-xl font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Your Rough Message (Greek)
-            </label>
-            <textarea
-              id="input-text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder="Πληκτρολογήστε το μήνυμά σας εδώ..."
-              className="w-full h-48 p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all resize-none text-gray-700 placeholder:text-gray-400"
-            />
-            <div className="flex justify-end mt-4">
-              <button
-                onClick={handleTranslate}
-                disabled={isLoading}
-                className={`flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition-all ${
-                  isLoading
-                    ? 'bg-gray-400 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-700 active:scale-95 shadow-lg hover:shadow-xl'
-                }`}
-              >
-                {isLoading && (
-                  <svg
-                    className="animate-spin h-5 w-5 text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
+              {isLoading ? (
+                <>
+                  <RefreshCcw className="w-5 h-5 animate-spin" />
+                  <span>Γίνεται μετάφραση...</span>
+                </>
+              ) : (
+                <span>Μετάφραση σε Εταιρικό</span>
+              )}
+            </button>
+
+            {/* Error Message */}
+            {error && (
+              <div className="p-4 bg-red-50 text-red-700 rounded-xl border border-red-100 text-sm">
+                {error}
+              </div>
+            )}
+
+            {/* Output Section */}
+            {translation && (
+              <div className="space-y-3 pt-6 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center space-x-2 text-sm font-semibold text-slate-700">
+                    <FileText className="w-4 h-4 text-emerald-500" />
+                    <span>Επαγγελματικό Αποτέλεσμα</span>
+                  </label>
+                  <button
+                    onClick={copyToClipboard}
+                    className="flex items-center space-x-1 text-sm text-slate-500 hover:text-slate-700 transition-colors bg-slate-100 hover:bg-slate-200 py-1 px-3 rounded-lg"
                   >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                )}
-                {isLoading ? 'Translating...' : 'Translate to Corporate'}
-              </button>
-            </div>
+                    {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                    <span>{copied ? 'Αντιγράφηκε!' : 'Αντιγραφή'}</span>
+                  </button>
+                </div>
+                <div className="w-full p-4 bg-emerald-50 border border-emerald-100 rounded-xl text-slate-800 whitespace-pre-wrap min-h-[10rem]">
+                  {translation}
+                </div>
+              </div>
+            )}
           </div>
-
-          {error && (
-            <div className="bg-red-50 border-2 border-red-200 rounded-xl p-6">
-              <p className="text-red-800 font-medium">{error}</p>
-            </div>
-          )}
-
-          {translatedText && (
-            <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
-              <div className="flex items-center justify-between mb-4">
-                <label className="text-lg font-semibold text-gray-800">
-                  Professional Corporate Version
-                </label>
-                <button
-                  onClick={handleCopy}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors text-gray-700 font-medium"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-5 w-5 text-green-600" />
-                      <span>Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-5 w-5" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              <div className="p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border-2 border-blue-100">
-                <p className="text-gray-800 leading-relaxed whitespace-pre-wrap text-lg">
-                  {translatedText}
-                </p>
-              </div>
-            </div>
-          )}
         </div>
 
-        <footer className="mt-16 text-center text-gray-500 text-sm">
-          <p>Powered by AI • Built with Next.js</p>
-        </footer>
+        {/* Monetization Button */}
+        <div className="flex justify-center pt-4">
+          <a
+            href="https://www.buymeacoffee.com/YOUR_USERNAME"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center space-x-2 bg-amber-400 hover:bg-amber-500 text-amber-950 py-3 px-6 rounded-full font-bold transition-transform hover:scale-105 shadow-md"
+          >
+            <Coffee className="w-5 h-5" />
+            <span>Σε έσωσα; Κέρασέ με έναν καφέ! ☕</span>
+          </a>
+        </div>
+
       </div>
     </main>
   );
